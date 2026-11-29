@@ -1,0 +1,123 @@
+﻿@using VetKlinikSistemi.Models
+@model VetKlinikSistemi.Models.Pet
+@{
+    ViewData["Title"] = $"{Model.Name} - Hasta Sağlık Karnesi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">@Model.Name — Hasta Sağlık Karnesi</h2>
+        <small class="text-muted">Hasta Sahibi: @ViewBag.OwnerName (@ViewBag.OwnerEmail)</small>
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">← Randevulara Dön</a>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm">
+            @if (!string.IsNullOrEmpty(Model.PhotoUrl))
+            {
+                <img src="@Model.PhotoUrl" class="card-img-top" alt="@Model.Name" style="height: 220px; object-fit: cover;" />
+            }
+            <div class="card-body">
+                <h4 class="fw-bold">@Model.Name</h4>
+                <span class="badge bg-primary mb-3">@Model.Species - @Model.Breed</span>
+                <p class="mb-1"><strong>Doğum Tarihi:</strong> @Model.BirthDate.ToString("dd.MM.yyyy")</p>
+                <p class="mb-0"><strong>Güncel Kilo:</strong> @Model.Weight.ToString("N2") kg</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Aşı Kayıtları ve Yeni Aşı Ekle</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddVaccination" method="post" class="row g-2 mb-4 border-bottom pb-3">
+                    <input type="hidden" name="PetId" value="@Model.Id" />
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Aşı Adı</label>
+                        <input type="text" name="VaccineName" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Uygulama Tarihi</label>
+                        <input type="date" name="DateAdministered" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Sonraki Doz</label>
+                        <input type="date" name="NextDueDate" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-success btn-sm w-100">+ Ekle</button>
+                    </div>
+                    <div class="col-12">
+                        <input type="text" name="Notes" class="form-control form-control-sm" placeholder="Not (İsteğe bağlı)" />
+                    </div>
+                </form>
+
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Aşı Adı</th>
+                            <th>Uygulama Tarihi</th>
+                            <th>Sonraki Doz</th>
+                            <th>Not</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.VaccinationRecords.Any())
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">Henüz aşı kaydı bulunmuyor.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var vac in Model.VaccinationRecords.OrderByDescending(v => v.DateAdministered))
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@vac.VaccineName</td>
+                                    <td>@vac.DateAdministered.ToString("dd.MM.yyyy")</td>
+                                    <td>@(vac.NextDueDate.HasValue ? vac.NextDueDate.Value.ToString("dd.MM.yyyy") : "-")</td>
+                                    <td>@(vac.Notes ?? "-")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Tüm Muayene Geçmişi</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Hizmet</th>
+                            <th>Hekim</th>
+                            <th>Durum</th>
+                            <th>Muayene Notu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var app in Model.Appointments.OrderByDescending(a => a.AppointmentDate))
+                        {
+                            <tr>
+                                <td>@app.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@app.ClinicService?.Name</td>
+                                <td>@app.Veterinarian?.FullName</td>
+                                <td><span class="badge bg-secondary">@app.Status</span></td>
+                                <td>@(string.IsNullOrWhiteSpace(app.ExaminationNote) ? "-" : app.ExaminationNote)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

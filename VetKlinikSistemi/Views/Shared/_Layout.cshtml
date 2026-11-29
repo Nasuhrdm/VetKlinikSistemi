@@ -37,6 +37,15 @@
                                 </ul>
                             </li>
                         }
+                        @if (User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-info fw-semibold" asp-controller="VetPanel" asp-action="Index">Veteriner Paneli</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-light" asp-controller="VetPanel" asp-action="Schedule">Çalışma Takvimim</a>
+                            </li>
+                        }
                         @if (User.IsInRole("Uye"))
                         {
                             <li class="nav-item">

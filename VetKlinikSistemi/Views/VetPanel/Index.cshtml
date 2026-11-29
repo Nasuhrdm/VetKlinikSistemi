@@ -1,0 +1,153 @@
+﻿@using VetKlinikSistemi.Models
+@model IEnumerable<VetKlinikSistemi.Models.Appointment>
+@{
+    ViewData["Title"] = "Veteriner Hekim Paneli";
+    var vet = ViewBag.Veterinarian as Veterinarian;
+    var owners = ViewBag.Owners as Dictionary<string, string> ?? new();
+    string currentFilter = ViewBag.CurrentFilter ?? "all";
+
+    string BadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Bekliyor => "bg-warning text-dark",
+        AppointmentStatus.Onaylandi => "bg-primary",
+        AppointmentStatus.Tamamlandi => "bg-success",
+        AppointmentStatus.Reddedildi => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    string StatusLabel(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Bekliyor => "Onay Bekliyor",
+        AppointmentStatus.Onaylandi => "Onaylandı",
+        AppointmentStatus.Tamamlandi => "Tamamlandı",
+        AppointmentStatus.Reddedildi => "Reddedildi / İptal",
+        _ => status.ToString()
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">Veteriner Hekim Paneli</h2>
+        <small class="text-muted">@vet?.FullName — Uzmanlık: @vet?.Specialty</small>
+    </div>
+    <a asp-action="Schedule" class="btn btn-outline-dark">Çalışma Takvimim</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-info shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Bugünkü Randevular</h6>
+                <h3 class="mb-0 fw-bold text-info">@ViewBag.TodayCount</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Onay Bekleyen</h6>
+                <h3 class="mb-0 fw-bold text-warning">@ViewBag.PendingCount</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-primary shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Onaylanan</h6>
+                <h3 class="mb-0 fw-bold text-primary">@ViewBag.ApprovedCount</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Tamamlanan Muayene</h6>
+                <h3 class="mb-0 fw-bold text-success">@ViewBag.CompletedCount</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="btn-group mb-3" role="group">
+    <a asp-action="Index" asp-route-filter="all" class="btn btn-sm @(currentFilter == "all" ? "btn-dark" : "btn-outline-dark")">Tümü</a>
+    <a asp-action="Index" asp-route-filter="today" class="btn btn-sm @(currentFilter == "today" ? "btn-info text-dark" : "btn-outline-info")">Bugün</a>
+    <a asp-action="Index" asp-route-filter="pending" class="btn btn-sm @(currentFilter == "pending" ? "btn-warning text-dark" : "btn-outline-warning")">Onay Bekleyenler</a>
+    <a asp-action="Index" asp-route-filter="approved" class="btn btn-sm @(currentFilter == "approved" ? "btn-primary" : "btn-outline-primary")">Onaylananlar</a>
+    <a asp-action="Index" asp-route-filter="completed" class="btn btn-sm @(currentFilter == "completed" ? "btn-success" : "btn-outline-success")">Tamamlananlar</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Tarih & Saat</th>
+                    <th>Hasta (Evcil Hayvan)</th>
+                    <th>Hasta Sahibi</th>
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">Seçilen filtreye uygun randevu bulunamadı.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        string ownerName = (item.Pet != null && owners.ContainsKey(item.Pet.OwnerId))
+                            ? owners[item.Pet.OwnerId]
+                            : "-";
+                        <tr>
+                            <td class="fw-semibold">@item.AppointmentDate.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                <a asp-action="PatientDetails" asp-route-id="@item.PetId" class="fw-bold text-decoration-none">
+                                    @item.Pet?.Name
+                                </a>
+                                <div class="small text-muted">@item.Pet?.Species (@item.Pet?.Breed)</div>
+                            </td>
+                            <td>@ownerName</td>
+                            <td>
+                                @item.ClinicService?.Name
+                                <div class="small text-muted">@item.DurationMinutes dk</div>
+                            </td>
+                            <td><span class="badge @BadgeClass(item.Status)">@StatusLabel(item.Status)</span></td>
+                            <td class="text-end">
+                                @if (item.Status == AppointmentStatus.Bekliyor)
+                                {
+                                    <form asp-action="Approve" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                    <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Randevuyu reddetmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                    </form>
+                                }
+                                else if (item.Status == AppointmentStatus.Onaylandi)
+                                {
+                                    <a asp-action="Examine" asp-route-id="@item.Id" class="btn btn-sm btn-primary">Muayene Yap</a>
+                                    <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Randevuyu iptal etmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">İptal</button>
+                                    </form>
+                                }
+                                else if (item.Status == AppointmentStatus.Tamamlandi)
+                                {
+                                    <a asp-action="Examine" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Notu Düzenle</a>
+                                    <a asp-action="PatientDetails" asp-route-id="@item.PetId" class="btn btn-sm btn-outline-info text-dark">Karne</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
