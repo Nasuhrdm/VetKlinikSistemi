@@ -1,0 +1,210 @@
+﻿@model VetKlinikSistemi.DTOs.AdminReportViewModel
+@{
+    ViewData["Title"] = "İstatistikler ve REST API";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">Klinik İstatistikleri & REST API Konsolu</h2>
+        <small class="text-muted">LINQ analizleri ile klinik performansı, gelir dağılımı ve canlı API uç noktaları</small>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-success shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Gerçekleşen Gelir</h6>
+                <h3 class="fw-bold text-success mb-1">@Model.CompletedRevenue.ToString("N2") ₺</h3>
+                <small class="text-muted">@Model.CompletedAppointments tamamlanan muayene</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-primary shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Beklenen Gelir</h6>
+                <h3 class="fw-bold text-primary mb-1">@Model.ExpectedRevenue.ToString("N2") ₺</h3>
+                <small class="text-muted">Onaylı ve bekleyen randevular</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Toplam Randevu</h6>
+                <h3 class="fw-bold text-dark mb-1">@Model.TotalAppointments</h3>
+                <small class="text-muted">@Model.PendingAppointments bekliyor · @Model.CancelledAppointments iptal</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Hasta & Üye Kaydı</h6>
+                <h3 class="fw-bold text-info mb-1">@Model.TotalPets Hasta</h3>
+                <small class="text-muted">@Model.TotalMembers üye · @Model.TotalVaccinations aşı kaydı</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Hizmet Bazlı Talep ve Gelir Dağılımı</h5>
+            </div>
+            <div class="card-body">
+                @if (!Model.ServiceStats.Any())
+                {
+                    <p class="text-muted mb-0">Henüz aktif randevu verisi bulunmuyor.</p>
+                }
+                else
+                {
+                    foreach (var item in Model.ServiceStats)
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>@item.ServiceName (@item.AppointmentCount randevu)</span>
+                                <span>@item.TotalRevenue.ToString("N2") ₺ (%@item.Percentage)</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-success" style="width: @item.Percentage%"></div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Kayıtlı Evcil Hayvan Tür Dağılımı</h5>
+            </div>
+            <div class="card-body">
+                @if (!Model.SpeciesStats.Any())
+                {
+                    <p class="text-muted mb-0">Henüz kayıtlı evcil hayvan bulunmuyor.</p>
+                }
+                else
+                {
+                    foreach (var item in Model.SpeciesStats)
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>@item.Species</span>
+                                <span>@item.Count kayıt (%@item.Percentage)</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-info" style="width: @item.Percentage%"></div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Veteriner Hekim Performans Özeti</h5>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Hekim Adı</th>
+                    <th>Uzmanlık</th>
+                    <th>Aktif / Toplam Randevu</th>
+                    <th>Tamamlanan Muayene</th>
+                    <th>Oluşturulan Gelir</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.VetStats.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-3 text-muted">Kayıtlı veteriner hekim bulunmuyor.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var vet in Model.VetStats)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@vet.VetName</td>
+                            <td>@vet.Specialty</td>
+                            <td>@vet.TotalAppointments</td>
+                            <td><span class="badge bg-success">@vet.CompletedCount</span></td>
+                            <td class="fw-semibold">@vet.GeneratedRevenue.ToString("N2") ₺</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">REST API & LINQ Sorgu Test Konsolu</h5>
+        <span class="badge bg-light text-dark">JSON Endpoints</span>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">
+            Aşağıdaki butonlara tıklayarak LINQ sorgularıyla çalışan REST API uç noktalarını canlı test edebilir veya yeni sekmede ham JSON çıktısını açabilirsiniz:
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-outline-primary api-test-btn" data-url="/api/ClinicApi/veterinarians">
+                GET /api/ClinicApi/veterinarians
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-success api-test-btn" data-url="/api/ClinicApi/available-vets?date=@DateTime.Today.ToString("yyyy-MM-dd")">
+                GET /api/ClinicApi/available-vets (Bugün)
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-dark api-test-btn" data-url="/api/ClinicApi/appointments">
+                GET /api/ClinicApi/appointments
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-info text-dark api-test-btn" data-url="/api/ClinicApi/stats">
+                GET /api/ClinicApi/stats
+            </button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span id="activeEndpointLabel" class="small fw-semibold text-primary">Henüz istek gönderilmedi</span>
+            <a id="openRawJsonLink" href="/api/ClinicApi/stats" target="_blank" class="small text-decoration-none">Yeni sekmede aç ↗</a>
+        </div>
+        <pre id="apiJsonOutput" class="bg-dark text-success p-3 rounded small mb-0" style="max-height: 320px; overflow-y: auto;">{ "bilgi": "Test etmek için yukarıdaki bir API uç noktasına tıklayın." }</pre>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const buttons = document.querySelectorAll('.api-test-btn');
+        const output = document.getElementById('apiJsonOutput');
+        const label = document.getElementById('activeEndpointLabel');
+        const rawLink = document.getElementById('openRawJsonLink');
+
+        buttons.forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const url = btn.getAttribute('data-url');
+                label.textContent = `İstek gönderiliyor: ${url}`;
+                rawLink.href = url;
+                output.textContent = 'Yükleniyor...';
+
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    label.textContent = `HTTP ${response.status} OK — ${url}`;
+                    output.textContent = JSON.stringify(data, null, 2);
+                } catch (err) {
+                    label.textContent = `Hata — ${url}`;
+                    output.textContent = err.toString();
+                }
+            });
+        });
+    </script>
+}
