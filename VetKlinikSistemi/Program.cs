@@ -1,7 +1,11 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinikSistemi.Data;
+using VetKlinikSistemi.Mcp;
 using VetKlinikSistemi.Models;
+using VetKlinikSistemi.Security;
+using VetKlinikSistemi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,7 +29,36 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpBasicAuthenticationHandler>(
+        McpBasicAuthenticationHandler.SchemeName, _ => { });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpPolicy", policy =>
+    {
+        policy.AddAuthenticationSchemes(McpBasicAuthenticationHandler.SchemeName, IdentityConstants.ApplicationScheme);
+        policy.RequireAuthenticatedUser();
+    });
+});
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IVetClinicService, VetClinicService>();
+
 builder.Services.AddControllersWithViews();
+
+builder.Services
+    .AddMcpServer(options =>
+    {
+        options.ServerInfo = new()
+        {
+            Name = "ErdemVeterinerlik.McpServer",
+            Version = "1.0.0"
+        };
+    })
+    .WithHttpTransport()
+    .AddAuthorizationFilters()
+    .WithTools<VetClinicMcpTools>();
 
 var app = builder.Build();
 
@@ -50,9 +83,10 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapMcp("/mcp").RequireAuthorization("McpPolicy");
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
-

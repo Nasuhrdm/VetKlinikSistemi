@@ -1,79 +1,81 @@
-﻿# 🐾 Erdem Veterinerlik — Veteriner Klinik Yönetim Sistemi (`VetKlinikSistemi`)
+﻿# Erdem Veterinerlik — Veteriner Klinik Yönetim Sistemi, REST API ve MCP Sunucusu
 
-**Sakarya Üniversitesi — Bilişim Sistemleri Mühendisliği**  
-**Öğrenci:** Nasuh Erdem (`B241200039`)  
-
-**Erdem Veterinerlik (VetKlinikSistemi)**; veteriner kliniklerinin muayene, aşılama, randevu planlama, hekim çalışma takvimi, hasta geçmişi ve klinik gelir/performans raporlama süreçlerini tek çatı altında yöneten **ASP.NET Core MVC** tabanlı web uygulamasıdır.
+**Erdem Veterinerlik** (`VetKlinikSistemi`), ASP.NET Core (.NET 10) ve Entity Framework Core tabanlı, çok rollü bir veteriner klinik yönetim uygulamasıdır. Sistem; web arayüzü (MVC), dış istemciler için **REST API** ve yapay zeka asistanlarının doğrudan klinik verileriyle etkileşime geçmesini sağlayan **Model Context Protocol (MCP)** sunucusunu tek bir ortak servis katmanı (`IVetClinicService`) üzerinde birleştirir.
 
 ---
 
-## 🚀 Kullanılan Teknolojiler ve Mimari
+## Temel Özellikler
 
-* **Backend:** ASP.NET Core MVC (.NET), C#
-* **Veritabanı & ORM:** Microsoft SQL Server, Entity Framework Core (Code-First & Migrations)
-* **Kimlik Doğrulama & Yetkilendirme:** ASP.NET Core Identity (Rol Bazlı Erişim Kontrolü: `Admin`, `Veteriner`, `Uye`)
-* **API & Veri Sorgulama:** RESTful API (`[ApiController]`), LINQ (`GroupBy`, `Include`, `Where`, `Sum`, `Count`)
-* **Frontend:** Razor Views (`.cshtml`), Bootstrap 5, JavaScript (`fetch` API)
-
----
-
-## 👥 Kullanıcı Rolleri ve Özellikler
-
-### 1. Yönetici (`Admin`)
-* **Klinik Yönetimi:** Klinik adı, adres, telefon ve genel açılış/kapanış saatlerini güncelleme.
-* **Hizmet Yönetimi (CRUD):** Muayene, aşı, görüntüleme ve operasyon hizmetlerinin süre ve ücret bilgilerini tanımlama/düzenleme.
-* **Veteriner Hekim Yönetimi:** Sisteme yeni hekim hesabı tanımlama, uzmanlık alanı ve verebileceği hizmetleri eşleştirme, haftalık müsaitlik gün/saat aralıklarını belirleme.
-* **İstatistik & Raporlama Paneli:** Gerçekleşen/beklenen gelir analizleri, hizmet bazlı talep dağılımları, hekim performans özeti ve hasta tür istatistikleri.
-* **Canlı REST API Test Konsolu:** API uç noktalarını arayüz üzerinden tek tıkla sorgulama ve JSON çıktısını inceleme.
-
-### 2. Veteriner Hekim (`Veteriner`)
-* **Randevu Yönetimi:** Kendisine gelen randevu taleplerini onaylama veya reddetme.
-* **Muayene & Klinik Kayıt:** Onaylanan randevuları tamamlarken muayene notu girme, evcil hayvanın güncel kilosunu otomatik güncelleme ve yeni aşı kaydı oluşturma.
-* **Hasta Tıbbi Geçmişi:** Hastanın geçmiş tüm muayene notlarını, aşı takvimini ve güncel bilgilerini tek ekrandan görüntüleme.
-* **Çalışma Takvimi:** Haftalık çalışma gün ve saat dilimlerini görüntüleme.
-
-### 3. Üye / Evcil Hayvan Sahibi (`Uye`)
-* **Evcil Hayvan Profili (CRUD):** Sahip olunan evcil hayvanların tür, ırk, doğum tarihi, kilo bilgilerini ve tıbbi/aşı geçmişini takip etme.
-* **Çevrimiçi Randevu Alma:** Seçilen hizmete uygun hekimleri ve hekimin çalışma saatlerine göre dolu/müsait slotları gerçek zamanlı görerek çakışmasız randevu oluşturma.
-* **Randevu Takibi:** Geçmiş ve yaklaşan randevuları listeleme, bekleyen/onaylı randevuları iptal edebilme.
+* **Rol Tabanlı Yetkilendirme (ASP.NET Core Identity):**
+  * **Admin:** Klinik bilgileri, hizmet tanımları, veteriner hekim kadrosu, çalışma saatleri ve genel randevu/istatistik yönetimi.
+  * **Veteriner:** Kendisine atanan randevuları görüntüleme, onaylama/reddetme ve muayene notu ekleme.
+  * **Üye (`Uye`):** Evcil hayvan profili ve fotoğraf yönetimi, aşı takvimi takibi, uygun saatlere göre çakışma kontrollü randevu oluşturma ve iptal etme.
+* **Ortak İş Mantığı Katmanı (`VetClinicService`):** Web arayüzü, REST API ve MCP araçları aynı doğrulama ve çakışma kontrolü kurallarını (mesai saati kontrolü, veteriner ve evcil hayvan bazlı zaman çakışması engeli) kullanır.
+* **REST API (`ClinicApiController`):** Veteriner listesi, tarihe göre müsait hekimler, hizmet bazlı boş randevu slotları, aşı geçmişi ve klinik gelir/randevu istatistikleri için JSON uç noktaları.
+* **MCP Sunucusu (`/mcp` — Streamable HTTP):** AI ajanlarının kullanıcı adına uygun saatleri sorgulamasını, aşı takvimini kontrol etmesini ve randevu oluşturmasını sağlayan yetkilendirilmiş MCP araçları.
 
 ---
 
-## 🔌 REST API Uç Noktaları (`ClinicApiController`)
+## Teknoloji Yığını
 
-| HTTP Metodu | Uç Nokta (Endpoint) | Açıklama |
+* **Backend:** .NET 10, ASP.NET Core MVC & Web API
+* **ORM & Veritabanı:** Entity Framework Core, Microsoft SQL Server
+* **Kimlik Doğrulama:** ASP.NET Core Identity (Cookie) + Özel MCP Basic Authentication Handler (`McpBasic`)
+* **MCP Entegrasyonu:** `ModelContextProtocol.AspNetCore` (Streamable HTTP Transport)
+* **Frontend:** Razor Views, Bootstrap 5
+
+---
+
+## Kurulum ve Çalıştırma
+
+1. **Depoyu klonlayın:**
+   ```bash
+   git clone [https://github.com/Nasuhrdm/VetKlinikSistemi.git](https://github.com/Nasuhrdm/VetKlinikSistemi.git)
+   cd VetKlinikSistemi
+   ```
+
+2. **Veritabanı bağlantı dizesini kontrol edin:**
+   `VetKlinikSistemi/appsettings.json` dosyasındaki `DefaultConnection` alanını yerel SQL Server örneğinize göre düzenleyin.
+
+3. **Veritabanı tablolarını oluşturun ve uygulamayı başlatın:**
+   ```bash
+   dotnet ef database update --project ./VetKlinikSistemi
+   dotnet run --project ./VetKlinikSistemi --urls http://localhost:5055
+   ```
+   > Uygulama ilk açılışta `DbInitializer` aracılığıyla varsayılan rolleri (`Admin`, `Veteriner`, `Uye`), örnek klinik verilerini ve yönetici hesabını (`b241200039@sakarya.edu.tr` / `sau`) otomatik oluşturur.
+
+---
+
+## REST API Uç Noktaları (`/api/ClinicApi`)
+
+| Metot | Uç Nokta | Açıklama |
 | :--- | :--- | :--- |
-| `GET` | `/api/ClinicApi/veterinarians` | Tüm veteriner hekimleri, uzmanlıklarını, verdikleri hizmetleri ve çalışma günlerini döndürür (`?specialty=` ve `?serviceId=` filtrelerini destekler). |
-| `GET` | `/api/ClinicApi/available-vets?date=2026-12-02` | Belirtilen tarihte çalışma takvimi uygun olan hekimleri ve o günkü aktif randevu yoğunluklarını listeler. |
-| `GET` | `/api/ClinicApi/appointments` | Sistemdeki randevuları durum (`?status=`), hekim (`?vetId=`) ve tarih (`?date=`) parametreleriyle filtreler. |
-| `GET` | `/api/ClinicApi/stats` | Toplam randevu, gerçekleşen gelir, durum dağılımı, hizmet popülerliği ve hasta tür istatistiklerini JSON olarak döndürür. |
+| `GET` | `/api/ClinicApi/veterinarians?specialty=&serviceId=` | Uzmanlık alanı ve hizmete göre veteriner hekimleri ve çalışma günlerini listeler. |
+| `GET` | `/api/ClinicApi/available-vets?date=YYYY-MM-DD&serviceId=` | Belirtilen tarihte çalışan hekimleri ve aktif randevu sayılarını döndürür. |
+| `GET` | `/api/ClinicApi/available-slots?serviceId=1&date=YYYY-MM-DD` | Seçilen hizmet ve tarih için hekim bazlı boş randevu başlangıç saatlerini hesaplar. |
+| `GET` | `/api/ClinicApi/pets/{petName}/vaccinations` | Evcil hayvanın geçmiş ve yaklaşan aşı takvimini döndürür. |
+| `GET` | `/api/ClinicApi/appointments?status=&vetId=&date=` | Durum, veteriner veya tarihe göre filtrelenmiş randevuları listeler. |
+| `GET` | `/api/ClinicApi/stats` | Toplam randevu, tamamlanan ciro, hizmet ve tür dağılımı istatistiklerini döndürür. |
 
 ---
 
-## 🔐 Varsayılan Test Hesapları
+## MCP Sunucusu Kullanımı (`/mcp`)
 
-Uygulama ilk kez çalıştırıldığında `DbInitializer` otomatik olarak rolleri, örnek hizmetleri ve varsayılan hesapları oluşturur:
+MCP uç noktası `McpPolicy` ile korunmaktadır; oturum çerezi (Identity Cookie) veya `Authorization: Basic <base64(email:sifre)>` başlığı ile erişilir.
 
-| Rol | E-posta | Şifre |
-| :--- | :--- | :--- |
-| **Admin** | `b241200039@sakarya.edu.tr` | `sau` |
-| **Veteriner** | `veteriner@sakarya.edu.tr` | `sau` |
-| **Üye** | Kayıt Ol (`/Account/Register`) ekranından yeni üye oluşturulabilir | Kullanıcı belirler |
+### Tanımlı MCP Araçları
 
----
+* **`evcil_hayvanlarim`**: Oturum açmış kullanıcının kayıtlı evcil hayvanlarını ve ID bilgilerini listeler.
+* **`uygun_saatler(hizmetId, tarih)`**: Belirtilen hizmet ID ve `YYYY-AA-GG` tarihindeki uygun veterinerleri ve boş başlangıç saatlerini döndürür.
+* **`asi_takvimi(hayvanAdi)`**: Kullanıcının kendi evcil hayvanına ait geçmiş ve yaklaşan aşı kayıtlarını getirir.
+* **`randevu_olustur(evcilHayvanId, hizmetId, veterinerId, randevuTarihSaat)`**: Çalışma saatleri ve çakışma kurallarını doğrulayarak `Bekliyor` durumunda yeni randevu oluşturur.
 
-## ⚙️ Kurulum ve Çalıştırma
+### MCP Inspector ile Bağlantı
 
-1. Depoyu yerel bilgisayarınıza klonlayın:
-   ```bash
-   git clone https://github.com/Nasuhrdm/VetKlinikSistemi.git
-   ```
-2. `VetKlinikSistemi/appsettings.json` dosyasındaki `DefaultConnection` bağlantı dizesini kendi SQL Server örneğinize göre kontrol edin.
-3. Package Manager Console veya terminal üzerinden veritabanı migration'larını uygulayın:
-   ```bash
-   dotnet ef database update --project VetKlinikSistemi
-   ```
-4. Projeyi çalıştırın:
-   ```bash
-   dotnet run --project VetKlinikSistemi
-   ```
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+* **Transport Type:** `Streamable HTTP`
+* **URL:** `http://localhost:5055/mcp`
+* **Header:** `Authorization: Basic <base64(email:sifre)>`
