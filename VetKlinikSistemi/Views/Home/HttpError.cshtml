@@ -1,0 +1,29 @@
+﻿@{
+    int code = ViewBag.StatusCode ?? 404;
+    ViewData["Title"] = code == 404 ? "Sayfa Bulunamadı" : $"Hata ({code})";
+}
+
+<div class="row justify-content-center my-5">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-warning shadow-sm text-center p-4">
+            <div class="card-body">
+                <div class="display-1 fw-bold text-warning mb-2">@code</div>
+                @if (code == 404)
+                {
+                    <h3 class="fw-bold mb-3">Aradığınız Sayfa Bulunamadı</h3>
+                    <p class="text-muted mb-4">
+                        Girdiğiniz adres hatalı olabilir veya ilgili kayıt sistemden kaldırılmış olabilir.
+                    </p>
+                }
+                else
+                {
+                    <h3 class="fw-bold mb-3">İstek İşlenirken Bir Sorun Oluştu</h3>
+                    <p class="text-muted mb-4">
+                        Sunucu isteğinizi <strong>HTTP @code</strong> durum kodu ile sonlandırdı. Lütfen tekrar deneyin.
+                    </p>
+                }
+                <a asp-controller="Home" asp-action="Index" class="btn btn-dark px-4">Ana Sayfaya Dön</a>
+            </div>
+        </div>
+    </div>
+</div>

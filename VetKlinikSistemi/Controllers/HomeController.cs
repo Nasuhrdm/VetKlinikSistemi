@@ -90,6 +90,21 @@ namespace VetKlinikSistemi.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public IActionResult AccessDenied()
+        {
+            Response.StatusCode = 403;
+            return View();
+        }
+
+        [HttpGet]
+        public IActionResult HttpError(int code)
+        {
+            Response.StatusCode = code;
+            ViewBag.StatusCode = code;
+            return View();
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

@@ -1,0 +1,22 @@
+﻿@{
+    ViewData["Title"] = "Erişim Reddedildi";
+}
+
+<div class="row justify-content-center my-5">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-danger shadow-sm text-center p-4">
+            <div class="card-body">
+                <div class="display-1 fw-bold text-danger mb-2">403</div>
+                <h3 class="fw-bold mb-3">Bu Sayfaya Erişim Yetkiniz Yok</h3>
+                <p class="text-muted mb-4">
+                    Görüntülemeye çalıştığınız sayfa yalnızca yetkili kullanıcı rollerine (Admin, Veteriner veya Üye) açıktır.
+                    Farklı bir hesapla giriş yapabilir veya ana sayfaya dönebilirsiniz.
+                </p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-4">Ana Sayfaya Dön</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary px-4">Farklı Hesapla Giriş</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
