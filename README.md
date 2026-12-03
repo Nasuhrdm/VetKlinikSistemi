@@ -1,6 +1,6 @@
-﻿# Erdem Veterinerlik — Veteriner Klinik Yönetim Sistemi, REST API ve MCP Sunucusu
+# Erdem Veterinerlik — Veteriner Klinik Yönetim Sistemi, REST API ve MCP Sunucusu
 
-**Erdem Veterinerlik** (`VetKlinikSistemi`), ASP.NET Core (.NET 10) ve Entity Framework Core tabanlı, çok rollü bir veteriner klinik yönetim uygulamasıdır. Sistem; web arayüzü (MVC), dış istemciler için **REST API** ve yapay zeka asistanlarının doğrudan klinik verileriyle etkileşime geçmesini sağlayan **Model Context Protocol (MCP)** sunucusunu tek bir ortak servis katmanı (`IVetClinicService`) üzerinde birleştirir.
+**Erdem Veterinerlik (VetKlinikSistemi)**, ASP.NET Core (.NET 10) ve Entity Framework Core tabanlı, çok rollü bir veteriner klinik yönetim uygulamasıdır. Sistem; web arayüzü (MVC), dış istemciler için REST API ve yapay zeka asistanlarının doğrudan klinik verileriyle etkileşime geçmesini sağlayan Model Context Protocol (MCP) sunucusunu tek bir ortak servis katmanı (`IVetClinicService`) üzerinde birleştirir.
 
 ---
 
@@ -26,23 +26,26 @@
 
 ---
 
+## Veritabanı ER Diyagramı
+
+![Veritabanı ER Diyagramı](docs/images/er-diagram.png)
+
+---
+
 ## Kurulum ve Çalıştırma
 
-1. **Depoyu klonlayın:**
-   ```bash
-   git clone [https://github.com/Nasuhrdm/VetKlinikSistemi.git](https://github.com/Nasuhrdm/VetKlinikSistemi.git)
-   cd VetKlinikSistemi
-   ```
-
-2. **Veritabanı bağlantı dizesini kontrol edin:**
-   `VetKlinikSistemi/appsettings.json` dosyasındaki `DefaultConnection` alanını yerel SQL Server örneğinize göre düzenleyin.
-
-3. **Veritabanı tablolarını oluşturun ve uygulamayı başlatın:**
-   ```bash
-   dotnet ef database update --project ./VetKlinikSistemi
-   dotnet run --project ./VetKlinikSistemi --urls http://localhost:5055
-   ```
-   > Uygulama ilk açılışta `DbInitializer` aracılığıyla varsayılan rolleri (`Admin`, `Veteriner`, `Uye`), örnek klinik verilerini ve yönetici hesabını (`b241200039@sakarya.edu.tr` / `sau`) otomatik oluşturur.
+1. Depoyu klonlayın:
+```bash
+git clone https://github.com/Nasuhrdm/VetKlinikSistemi.git
+cd VetKlinikSistemi
+```
+2. Veritabanı bağlantı dizesini kontrol edin: `VetKlinikSistemi/appsettings.json` dosyasındaki `DefaultConnection` alanını yerel SQL Server örneğinize göre düzenleyin.
+3. Veritabanı tablolarını oluşturun ve uygulamayı başlatın:
+```bash
+dotnet ef database update --project ./VetKlinikSistemi
+dotnet run --project ./VetKlinikSistemi --urls http://localhost:5055
+```
+4. Uygulama ilk açılışta `DbInitializer` aracılığıyla varsayılan rolleri (`Admin`, `Veteriner`, `Uye`), örnek klinik verilerini ve yönetici hesabını (`b241200039@sakarya.edu.tr` / `sau`) otomatik oluşturur.
 
 ---
 
@@ -57,18 +60,31 @@
 | `GET` | `/api/ClinicApi/appointments?status=&vetId=&date=` | Durum, veteriner veya tarihe göre filtrelenmiş randevuları listeler. |
 | `GET` | `/api/ClinicApi/stats` | Toplam randevu, tamamlanan ciro, hizmet ve tür dağılımı istatistiklerini döndürür. |
 
+### Örnek REST API İsteği ve Yanıtı
+
+```http
+GET http://localhost:5055/api/ClinicApi/stats
+```
+
+```json
+{
+  "totalAppointments": 12,
+  "completedRevenue": 4500.00
+}
+```
+
 ---
 
 ## MCP Sunucusu Kullanımı (`/mcp`)
 
-MCP uç noktası `McpPolicy` ile korunmaktadır; oturum çerezi (Identity Cookie) veya `Authorization: Basic <base64(email:sifre)>` başlığı ile erişilir.
+MCP uç noktası `McpPolicy` ile korunmaktadır; oturum çerezi (`Identity Cookie`) veya `Authorization: Basic <base64(email:sifre)>` başlığı ile erişilir.
 
 ### Tanımlı MCP Araçları
 
-* **`evcil_hayvanlarim`**: Oturum açmış kullanıcının kayıtlı evcil hayvanlarını ve ID bilgilerini listeler.
-* **`uygun_saatler(hizmetId, tarih)`**: Belirtilen hizmet ID ve `YYYY-AA-GG` tarihindeki uygun veterinerleri ve boş başlangıç saatlerini döndürür.
-* **`asi_takvimi(hayvanAdi)`**: Kullanıcının kendi evcil hayvanına ait geçmiş ve yaklaşan aşı kayıtlarını getirir.
-* **`randevu_olustur(evcilHayvanId, hizmetId, veterinerId, randevuTarihSaat)`**: Çalışma saatleri ve çakışma kurallarını doğrulayarak `Bekliyor` durumunda yeni randevu oluşturur.
+* **`evcil_hayvanlarim`:** Oturum açmış kullanıcının kayıtlı evcil hayvanlarını ve ID bilgilerini listeler.
+* **`uygun_saatler(hizmetId, tarih)`:** Belirtilen hizmet ID ve `YYYY-AA-GG` tarihindeki uygun veterinerleri ve boş başlangıç saatlerini döndürür.
+* **`asi_takvimi(hayvanAdi)`:** Kullanıcının kendi evcil hayvanına ait geçmiş ve yaklaşan aşı kayıtlarını getirir.
+* **`randevu_olustur(evcilHayvanId, hizmetId, veterinerId, randevuTarihSaat)`:** Çalışma saatleri ve çakışma kurallarını doğrulayarak `Bekliyor` durumunda yeni randevu oluşturur.
 
 ### MCP Inspector ile Bağlantı
 
@@ -76,6 +92,18 @@ MCP uç noktası `McpPolicy` ile korunmaktadır; oturum çerezi (Identity Cookie
 npx @modelcontextprotocol/inspector
 ```
 
-* **Transport Type:** `Streamable HTTP`
+* **Transport Type:** Streamable HTTP
 * **URL:** `http://localhost:5055/mcp`
 * **Header:** `Authorization: Basic <base64(email:sifre)>`
+
+---
+
+## Ekran Görüntüleri
+
+### Web Arayüzü (Admin / Veteriner / Üye)
+![Admin Paneli](docs/images/admin-panel.png)
+![Veteriner Paneli](docs/images/veteriner-panel.png)
+![Üye Paneli](docs/images/uye-panel.png)
+
+### MCP Inspector Araç Testleri
+![MCP Inspector Araçları](docs/images/mcp-inspector.png)
