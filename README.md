@@ -1,5 +1,12 @@
 # Erdem Veterinerlik — Veteriner Klinik Yönetim Sistemi, REST API ve MCP Sunucusu
 
+* **Öğrenci Numarası / Adı Soyadı:** b241200039 — Nasuh Erdem
+* **Ders Grubu:** 1. Öğretim A Grubu
+* **GitHub Deposu:** https://github.com/Nasuhrdm/VetKlinikSistemi
+
+---
+
+
 **Erdem Veterinerlik (VetKlinikSistemi)**, ASP.NET Core (.NET 10) ve Entity Framework Core tabanlı, çok rollü bir veteriner klinik yönetim uygulamasıdır. Sistem; web arayüzü (MVC), dış istemciler için REST API ve yapay zeka asistanlarının doğrudan klinik verileriyle etkileşime geçmesini sağlayan Model Context Protocol (MCP) sunucusunu tek bir ortak servis katmanı (`IVetClinicService`) üzerinde birleştirir.
 
 ---
